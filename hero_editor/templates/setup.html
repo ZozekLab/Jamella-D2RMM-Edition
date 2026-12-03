@@ -6,6 +6,36 @@
 <label>Game install folder (read only - never written)<input name="game_dir" size="70" value="{{ settings.game_dir }}"></label>
 <label>Save folder<input name="save_dir" size="70" value="{{ settings.save_dir }}"></label>
 <label class="chk"><input type="checkbox" name="extract" value="1" checked> Read game tables (experience, class stats, waypoint/quest/skill names, item and affix tables) from the install into a local cache</label>
+<div class="panel-h" style="margin-top:12px">D2RMM Expanded Storage</div>
+
+<p class="hint">
+    Enable only the expanded storage layouts matching your installed D2RMM mods.
+    Leave all options unchecked for standard Diablo II Resurrected storage.
+</p>
+
+<label class="chk">
+    <input type="checkbox" name="expanded_inventory" value="1"
+        {% if settings.expanded_inventory %}checked{% endif %}>
+    Expanded Inventory (13 × 8)
+</label>
+
+<label class="chk">
+    <input type="checkbox" name="expanded_stash" value="1"
+        {% if settings.expanded_stash %}checked{% endif %}>
+    Expanded Personal Stash (16 × 13)
+</label>
+
+<label class="chk">
+    <input type="checkbox" name="expanded_cube" value="1"
+        {% if settings.expanded_cube %}checked{% endif %}>
+    Expanded Horadric Cube (6 × 4)
+</label>
+
+<p class="hint">
+    These options change the editor's storage layouts only.
+    They do not install or modify any game mods.
+</p>
+
 <button class="btn primary">Save settings</button>
 </form>
 <div class="panel-h" style="margin-top:18px">Game art (optional)</div>

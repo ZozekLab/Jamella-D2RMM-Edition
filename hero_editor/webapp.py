@@ -167,8 +167,14 @@ def create_app(settings: Settings | None = None, tasklist_runner=None) -> Flask:
             if not Path(s.save_dir).is_dir():
                 flash(f"Save folder not found: {s.save_dir}", "error")
                 return render_template("setup.html")
+            # D2RMM expanded storage options
+            s.expanded_inventory = request.form.get("expanded_inventory") == "1"
+            s.expanded_stash = request.form.get("expanded_stash") == "1"
+            s.expanded_cube = request.form.get("expanded_cube") == "1"
+
             s.configured = True
             s.save()
+
             if request.form.get("extract"):
                 return _do_extract()
             app.config["GAMEDATA"] = load_gamedata(s)

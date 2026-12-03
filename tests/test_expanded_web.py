@@ -13,6 +13,10 @@ import re
 from hero_editor import items as I
 from hero_editor.d2s import D2S, MODE_LOD
 
+from hero_editor.config import Settings
+from hero_editor.webapp import create_app
+from conftest import NOT_RUNNING
+
 def _open_character(cl):
     response = cl.get("/", base_url=BASE)
     assert response.status_code == 200
@@ -288,3 +292,134 @@ def test_web_move_storage_boundaries(env, expanded, page, x, y):
     else:
         assert actual == original
         assert staged_path.read_bytes() == before
+
+# Setup form tests
+
+STORAGE_OPTIONS = (
+    "expanded_inventory",
+    "expanded_stash",
+    "expanded_cube",
+)
+
+
+def _submit_storage_settings(cl, settings, enabled):
+    response = cl.get("/setup", base_url=BASE)
+    assert response.status_code == 200
+
+    csrf = _csrf(response.get_data(as_text=True))
+
+    data = {
+        "csrf": csrf,
+        "game_dir": settings.game_dir,
+        "save_dir": settings.save_dir,
+    }
+
+    for option in enabled:
+        data[option] = "1"
+
+    response = cl.post(
+        "/setup",
+        data=data,
+        base_url=BASE,
+    )
+
+    assert response.status_code == 302
+
+    return response
+
+
+def _checkbox_checked(html, name):
+    match = re.search(
+        rf'<input\b[^>]*\bname="{re.escape(name)}"[^>]*>',
+        html,
+    )
+
+    assert match is not None, f"Checkbox missing: {name}"
+
+    return bool(re.search(r"\bchecked\b", match.group(0)))
+
+@pytest.mark.parametrize(
+    "inv, stash, cube",
+    [
+        (False, False, False),
+        (True,  False, False),
+        (False, True,  False),
+        (False, False, True),
+        (True,  True,  False),
+        (True,  False, True),
+        (False, True,  True),
+        (True,  True,  True),
+    ],
+)
+def test_setup_storage_options(env, inv, stash, cube):
+    app, cl = _client(env)
+    settings = app.config["SETTINGS"]
+
+    expected = dict(zip(
+        STORAGE_OPTIONS,
+        (inv, stash, cube),
+    ))
+
+    # Start with opposite values to test both enabling
+    # and disabling every option.
+    for name, value in expected.items():
+        setattr(settings, name, not value)
+
+    enabled = [
+        name for name, value in expected.items()
+        if value
+    ]
+
+    _submit_storage_settings(cl, settings, enabled)
+
+    # Verify live application settings
+    for name, value in expected.items():
+        assert getattr(settings, name) is value
+
+    # Verify persisted settings
+    loaded = Settings.load()
+
+    for name, value in expected.items():
+        assert getattr(loaded, name) is value
+
+    # Verify rendered checkbox states
+    response = cl.get("/setup", base_url=BASE)
+    assert response.status_code == 200
+
+    html = response.get_data(as_text=True)
+
+    for name, value in expected.items():
+        assert _checkbox_checked(html, name) is value
+
+def test_setup_storage_persistence_after_restart(env):
+    app, cl = _client(env)
+
+    _submit_storage_settings(
+        cl,
+        app.config["SETTINGS"],
+        ["expanded_inventory", "expanded_cube"],
+    )
+
+    # Create a new application using persisted settings
+    restarted = create_app(
+        tasklist_runner=NOT_RUNNING
+    )
+
+    restarted.config["TESTING"] = True
+
+    settings = restarted.config["SETTINGS"]
+
+    assert settings.expanded_inventory is True
+    assert settings.expanded_stash is False
+    assert settings.expanded_cube is True
+
+    new_client = restarted.test_client()
+
+    response = new_client.get("/setup", base_url=BASE)
+    assert response.status_code == 200
+
+    html = response.get_data(as_text=True)
+
+    assert _checkbox_checked(html, "expanded_inventory")
+    assert not _checkbox_checked(html, "expanded_stash")
+    assert _checkbox_checked(html, "expanded_cube")
