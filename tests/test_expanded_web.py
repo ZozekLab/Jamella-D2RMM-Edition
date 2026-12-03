@@ -3,19 +3,17 @@
 import pytest
 
 from flask import template_rendered
-
 from test_items import BASE, _client, _csrf
-
 from dataclasses import replace
 
 import re
 
 from hero_editor import items as I
 from hero_editor.d2s import D2S, MODE_LOD
-
 from hero_editor.config import Settings
 from hero_editor.webapp import create_app
 from conftest import NOT_RUNNING
+from html.parser import HTMLParser
 
 def _open_character(cl):
     response = cl.get("/", base_url=BASE)
@@ -423,3 +421,165 @@ def test_setup_storage_persistence_after_restart(env):
     assert _checkbox_checked(html, "expanded_inventory")
     assert not _checkbox_checked(html, "expanded_stash")
     assert _checkbox_checked(html, "expanded_cube")
+
+# Move form HTML tests
+
+class MoveFormParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.in_move_form = False
+        self.options = {}
+        self.inputs = {}
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+
+        if tag == "form":
+            self.in_move_form = attrs.get(
+                "action", ""
+            ).endswith("/move")
+
+        if not self.in_move_form:
+            return
+
+        if tag == "option" and "data-max-x" in attrs:
+            self.options[attrs["value"]] = (
+                int(attrs["data-max-x"]),
+                int(attrs["data-max-y"]),
+            )
+
+        if tag == "input" and attrs.get("name") in ("x", "y"):
+            self.inputs[attrs["name"]] = attrs
+
+    def handle_endtag(self, tag):
+        if tag == "form":
+            self.in_move_form = False
+
+
+def _move_form(env, expanded, with_cube, select_cube=False):
+    settings = env["settings"]
+
+    settings.expanded_inventory = expanded
+    settings.expanded_stash = expanded
+    settings.expanded_cube = expanded
+
+    app, cl = _client(env)
+    T = app.config["GAMEDATA"].item_tables
+
+    url = _open_character(cl)
+    token = url.rstrip("/").split("/")[-1]
+
+    codes = ["box", "r33"] if with_cube else ["r33"]
+
+    for code in codes:
+        html = cl.get(url, base_url=BASE).get_data(as_text=True)
+
+        csrf = _csrf(html)
+        rev = re.search(
+            r'name="rev" value="([0-9a-f]+)"', html
+        ).group(1)
+
+        response = cl.post(
+            f"/edit/{token}/items/add",
+            data={
+                "csrf": csrf,
+                "rev": rev,
+                "code": code,
+                "page": "inventory",
+                "qdiff": "0",
+                "count": "1",
+            },
+            base_url=BASE,
+        )
+
+        assert response.status_code == 302
+
+    staged = env["home"] / "staging" / token / "staged.d2s"
+    c = D2S.parse(staged.read_bytes())
+
+    blk = I.ItemBlock.parse(
+        bytes(c.tail),
+        T,
+        expansion=c.mode >= MODE_LOD,
+        has_merc=bool(c.merc_id),
+        grids=I.build_grids(expanded, expanded, expanded),
+    )
+
+    code = "box" if select_cube else "r33"
+    item = next(it for it in blk.player if it.code == code)
+
+    response = cl.get(
+        f"{url}?sel={item.uid}",
+        base_url=BASE,
+    )
+
+    assert response.status_code == 200
+
+    parser = MoveFormParser()
+    parser.feed(response.get_data(as_text=True))
+
+    assert parser.options
+    assert "x" in parser.inputs
+    assert "y" in parser.inputs
+
+    return parser
+
+@pytest.mark.parametrize(
+    "expanded, expected",
+    [
+        (
+            False,
+            {
+                "inventory": (9, 3),
+                "stash": (9, 9),
+                "cube": (2, 3),
+            },
+        ),
+        (
+            True,
+            {
+                "inventory": (12, 7),
+                "stash": (15, 12),
+                "cube": (5, 3),
+            },
+        ),
+    ],
+)
+def test_move_form_coordinate_limits(env, expanded, expected):
+    form = _move_form(env, expanded, with_cube=True)
+
+    assert form.options == expected
+
+    # Initial destination is inventory
+    max_x, max_y = expected["inventory"]
+
+    assert int(form.inputs["x"]["max"]) == max_x
+    assert int(form.inputs["y"]["max"]) == max_y
+
+    assert form.inputs["x"]["min"] == "0"
+    assert form.inputs["y"]["min"] == "0"
+
+    assert form.inputs["x"]["type"] == "number"
+    assert form.inputs["y"]["type"] == "number"
+
+    assert form.inputs["x"]["placeholder"] == "auto"
+    assert form.inputs["y"]["placeholder"] == "auto"
+
+
+@pytest.mark.parametrize("expanded", [False, True])
+def test_move_form_without_cube(env, expanded):
+    form = _move_form(env, expanded, with_cube=False)
+
+    assert set(form.options) == {"inventory", "stash"}
+
+
+@pytest.mark.parametrize("expanded", [False, True])
+def test_move_form_cube_cannot_contain_itself(env, expanded):
+    form = _move_form(
+        env,
+        expanded,
+        with_cube=True,
+        select_cube=True,
+    )
+
+    assert set(form.options) == {"inventory", "stash"}

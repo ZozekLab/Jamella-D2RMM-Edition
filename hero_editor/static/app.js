@@ -173,6 +173,28 @@
     boxes.forEach(function (b) { b.addEventListener("change", upd); }); upd();
   });
 
+  // ------------------------------------------------------------ D2RMM storage coordinate limits
+  document.querySelectorAll("select[data-storage-page]").forEach(function (select) {
+    var form = select.closest("form");
+    if (!form) { return; }
+
+    var x = form.querySelector('input[name="x"]');
+    var y = form.querySelector('input[name="y"]');
+
+    if (!x || !y) { return; }
+
+    var updateLimits = function () {
+      var option = select.options[select.selectedIndex];
+      if (!option) { return; }
+
+      x.max = option.dataset.maxX;
+      y.max = option.dataset.maxY;
+    };
+
+    select.addEventListener("change", updateLimits);
+    updateLimits();
+  });
+
   // ------------------------------------------------------------ inventory: select, context menu, move, keys
   var root = document.getElementById("invroot");
   if (root && root.dataset.act) {

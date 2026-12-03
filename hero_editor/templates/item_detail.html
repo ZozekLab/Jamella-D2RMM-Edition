@@ -27,8 +27,33 @@
  <div class="acts-list">
   {% if d.mode == I.MODE_STORED and d.owner == 'player' %}
   <form method="post" action="{{ url_for('items_move', token=token, uid=d.uid) }}" class="row wrap">{{ hidr() }}<input type="hidden" name="sel" value="{{ d.uid }}">
-   <select name="page" aria-label="Move to"><option value="inventory">Inventory</option><option value="stash">Stash</option>{% if blk.has_cube() and d.code != 'box' %}<option value="cube">Cube</option>{% endif %}</select>
-   x <input name="x" type="number" min="0" max="15" class="n2" placeholder="auto"> y <input name="y" type="number" min="0" max="12" class="n2" placeholder="auto"> <button class="btn sm">Move</button></form>
+       <select name="page" aria-label="Move to" data-storage-page>
+        <option value="inventory"
+            data-max-x="{{ grids[I.PAGE_INVENTORY].w - 1 }}"
+            data-max-y="{{ grids[I.PAGE_INVENTORY].h - 1 }}">
+            Inventory
+        </option>
+        <option value="stash"
+            data-max-x="{{ grids[I.PAGE_STASH].w - 1 }}"
+            data-max-y="{{ grids[I.PAGE_STASH].h - 1 }}">
+            Stash
+        </option>
+        {% if blk.has_cube() and d.code != 'box' %}
+        <option value="cube"
+            data-max-x="{{ grids[I.PAGE_CUBE].w - 1 }}"
+            data-max-y="{{ grids[I.PAGE_CUBE].h - 1 }}">
+            Cube
+        </option>
+        {% endif %}
+    </select>
+    x <input name="x" type="number" min="0"
+        max="{{ grids[I.PAGE_INVENTORY].w - 1 }}"
+        class="n2" placeholder="auto">
+    y <input name="y" type="number" min="0"
+        max="{{ grids[I.PAGE_INVENTORY].h - 1 }}"
+        class="n2" placeholder="auto">
+    <button class="btn sm">Move</button></form>
+
   {% endif %}
   {% if d.equip_slots and d.mode in (I.MODE_STORED, I.MODE_EQUIPPED) %}
   <form method="post" action="{{ url_for('items_equip', token=token, uid=d.uid) }}" class="row wrap">{{ hidr() }}<input type="hidden" name="sel" value="{{ d.uid }}">
