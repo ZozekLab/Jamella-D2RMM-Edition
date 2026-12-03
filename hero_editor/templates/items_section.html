@@ -28,8 +28,11 @@
     <div class="wstabs r"><button type="button" class="wst on" data-ws="1">I</button><button type="button" class="wst" data-ws="2">II</button></div>
     {% for slot, area in ((4,'rarm'),(11,'rarm'),(1,'head'),(2,'neck'),(5,'larm'),(12,'larm'),(3,'tors'),(6,'rrin'),(8,'belt'),(7,'lrin'),(10,'glov'),(9,'feet')) %}{{ dslot(slot, area) }}{% endfor %}
    </div>
-   <div class="stone-sub">Inventory <small>10×4</small></div>
-   {% for p in pages if grids[p].key == 'inventory' %}{{ grid(p) }}{% endfor %}
+   {% for p in pages if grids[p].key == 'inventory' %}
+    {% set g = grids[p] %}
+    <div class="stone-sub">Inventory <small>{{ g.w }}×{{ g.h }}</small></div>
+    {{ grid(p) }}
+    {% endfor %}
    <div class="goldline"><span class="goldicon" aria-hidden="true"></span> Gold <b>{{ c.get_stat('Gold') }}</b> <small>/ {{ R.max_gold(c.get_stat('Level')) }}</small></div>
   </div>
   <div class="stone beltpanel">
@@ -62,7 +65,7 @@
   {% endfor %}
   {% for p in pages if grids[p].key == 'cube' %}{% set g = grids[p] %}
   <div class="stone cubepanel">
-   <div class="stone-h">Horadric Cube <small>3×4{% if not g.usable %} · this character has no cube{% endif %}</small></div>
+   <div class="stone-h">Horadric Cube <small>{{ g.w }}×{{ g.h }}{% if not g.usable %} · this character has no cube{% endif %}</small></div>
    {{ grid(p) }}
   </div>
   {% endfor %}
