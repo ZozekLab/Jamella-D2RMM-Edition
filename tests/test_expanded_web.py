@@ -14,6 +14,8 @@ from hero_editor.config import Settings
 from hero_editor.webapp import create_app
 from conftest import NOT_RUNNING
 from html.parser import HTMLParser
+from pathlib import Path
+from hero_editor.workspace import Workspace, SaveRefused
 
 def _open_character(cl):
     response = cl.get("/", base_url=BASE)
@@ -795,3 +797,178 @@ def test_storage_mismatch_interlock(env, page, x, y, option):
     )
 
     assert not any(it.code == "r33" for it in blk.player)
+
+# Final save safety interlock tests
+
+@pytest.mark.parametrize(
+    "page, x, y, option",
+    [
+        ("inventory", 12, 7, "expanded_inventory"),
+        ("stash", 15, 12, "expanded_stash"),
+        ("cube", 5, 3, "expanded_cube"),
+    ],
+)
+@pytest.mark.parametrize(
+    "items_already_saved",
+    [False, True],
+)
+def test_workspace_storage_interlock(
+    env, page, x, y, option, items_already_saved
+):
+    app, cl, url, token, staged, uid = (
+        _prepare_storage_mismatch(env, page, x, y)
+    )
+
+    settings = app.config["SETTINGS"]
+    T = app.config["GAMEDATA"].item_tables
+
+    ws = Workspace(settings)
+
+    target = Path(settings.save_dir) / "Existing.d2s"
+
+    assert target.is_file()
+
+    # For the unchanged-item scenario, first save
+    # successfully using the correct configuration.
+    if items_already_saved:
+        ws.commit(
+            token,
+            runner=NOT_RUNNING,
+            item_tables=T,
+        )
+
+        assert target.read_bytes() == staged.read_bytes()
+
+    original_disk = target.read_bytes()
+    original_staged = staged.read_bytes()
+
+    if not items_already_saved:
+        assert original_disk != original_staged
+
+    # Record existing backup contents
+    backups_before = set(
+        Path(settings.backup_dir).rglob("*")
+    )
+
+    # Introduce a storage layout mismatch
+    setattr(settings, option, False)
+
+    with pytest.raises(
+        SaveRefused,
+        match="Storage layout mismatch",
+    ):
+        ws.commit(
+            token,
+            runner=NOT_RUNNING,
+            item_tables=T,
+        )
+
+    # Neither the original save nor the staging
+    # copy may be modified by a rejected operation.
+    assert target.read_bytes() == original_disk
+    assert staged.read_bytes() == original_staged
+
+    # The interlock must act before backup creation.
+    assert set(
+        Path(settings.backup_dir).rglob("*")
+    ) == backups_before
+
+    # Recovery: restore the correct configuration.
+    setattr(settings, option, True)
+
+    ws.commit(
+        token,
+        runner=NOT_RUNNING,
+        item_tables=T,
+    )
+
+    assert target.read_bytes() == original_staged
+
+    # Verify the actual saved character.
+    c = D2S.parse(target.read_bytes())
+
+    blk = I.ItemBlock.parse(
+        bytes(c.tail),
+        T,
+        expansion=c.mode >= MODE_LOD,
+        has_merc=bool(c.merc_id),
+        grids=I.build_grids(True, True, True),
+    )
+
+    item = next(
+        it for it in blk.player
+        if it.code == "r33"
+    )
+
+    assert item.page == I.PAGE_KEYS[page]
+    assert (item.x, item.y) == (x, y)
+
+    assert blk.storage_layout_problems(T) == []
+
+# End-to-end save interlock tests
+
+@pytest.mark.parametrize(
+    "page, x, y, option",
+    [
+        ("inventory", 12, 7, "expanded_inventory"),
+        ("stash", 15, 12, "expanded_stash"),
+        ("cube", 5, 3, "expanded_cube"),
+    ],
+)
+def test_http_storage_save_interlock(env, page, x, y, option):
+    app, cl, url, token, staged, uid = (
+        _prepare_storage_mismatch(env, page, x, y)
+    )
+
+    settings = app.config["SETTINGS"]
+
+    target = Path(settings.save_dir) / "Existing.d2s"
+
+    original_disk = target.read_bytes()
+    original_staged = staged.read_bytes()
+
+    assert original_disk != original_staged
+
+    html = cl.get(url, base_url=BASE).get_data(as_text=True)
+    csrf = _csrf(html)
+
+    # Disable the affected storage expansion.
+    setattr(settings, option, False)
+
+    response = cl.post(
+        f"/edit/{token}/save",
+        data={"csrf": csrf},
+        base_url=BASE,
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+
+    html = response.get_data(as_text=True)
+
+    assert "Storage layout mismatch" in html
+    assert "Save refused." in html
+
+    # The rejected save must not modify either file.
+    assert target.read_bytes() == original_disk
+    assert staged.read_bytes() == original_staged
+
+    # Recovery: restore the correct configuration.
+    setattr(settings, option, True)
+
+    html = cl.get(url, base_url=BASE).get_data(as_text=True)
+
+    response = cl.post(
+        f"/edit/{token}/save",
+        data={"csrf": _csrf(html)},
+        base_url=BASE,
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+
+    html = response.get_data(as_text=True)
+
+    assert "Storage layout mismatch" not in html
+    assert target.read_bytes() == original_staged
+    assert staged.read_bytes() == original_staged

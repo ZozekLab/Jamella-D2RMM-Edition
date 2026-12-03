@@ -136,6 +136,39 @@ class Workspace:
             src = Path(self.s.save_dir).resolve() / st.meta["source"]
             if src.is_file():
                 orig_tail = bytes(D2S.parse(src.read_bytes()).tail)
+
+        # D2RMM storage layout safety interlock
+        if item_tables is not None:
+            from . import items as I
+
+            grids = I.build_grids(
+                expanded_inventory=self.s.expanded_inventory,
+                expanded_stash=self.s.expanded_stash,
+                expanded_cube=self.s.expanded_cube,
+            )
+
+            try:
+                blk = I.ItemBlock.parse(
+                    bytes(c.tail),
+                    item_tables,
+                    expansion=c.mode >= D.MODE_LOD,
+                    has_merc=bool(c.merc_id),
+                    grids=grids,
+                )
+            except I.ItemParseError:
+                # Preserve the original handling of unreadable item lists.
+                pass
+            else:
+                problems = blk.storage_layout_problems(item_tables)
+
+                if problems:
+                    raise SaveRefused(
+                        "Storage layout mismatch. "
+                        + " ".join(problems)
+                        + " Check D2RMM Expanded Storage options in Setup. "
+                        "Save refused."
+                    )
+
         item_report = verify_items(c, orig_tail, item_tables)
         root = Path(self.s.save_dir).resolve()
         if not root.is_dir():
