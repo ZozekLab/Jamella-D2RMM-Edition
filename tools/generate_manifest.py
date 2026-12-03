@@ -1,9 +1,11 @@
 
-"""Generate a SHA-256 manifest of Git-indexed project files."""
+"""Generate a SHA-256 manifest from a Git release archive."""
 
 import argparse
 import hashlib
+import io
 import subprocess
+import zipfile
 from pathlib import Path
 
 
@@ -18,24 +20,13 @@ def git_bytes(*args: str) -> bytes:
     )
 
 
-def tracked_files() -> list[str]:
-    result = git_bytes("ls-files", "-z")
-
-    return sorted(
-        {
-            name.decode("utf-8")
-            for name in result.split(b"\0")
-            if name
-        }
-    )
-
-
-def read_index_file(name: str) -> bytes:
-    """Read the exact staged file bytes without line-ending conversion."""
-    return git_bytes("cat-file", "blob", f":{name}")
-
-
 def generate_manifest(version: str) -> int:
+    # Create a Git tree from the current staged contents.
+    tree = git_bytes("write-tree").decode("ascii").strip()
+
+    # Export the staged tree using the release archive mechanism.
+    archive_data = git_bytes("archive", "--format=zip", tree)
+
     lines = [
         "# MANIFEST",
         "",
@@ -44,12 +35,11 @@ def generate_manifest(version: str) -> int:
         "Based on D2R Jamella Editor v1.0.1.",
         "D2RMM compatibility extensions by ZozekLab.",
         "",
-        "SHA-256 hashes of files stored in the Git index.",
+        "SHA-256 hashes of files exported by git archive.",
         "MANIFEST.md itself is excluded.",
         "",
-        "Hashes describe the canonical Git file contents.",
-        "Local checkout line-ending conversion may affect text file hashes.",
-        "The release archive must be verified separately.",
+        "Hashes describe the release archive file contents.",
+        "Local Git checkouts may use different line endings.",
         "",
         "Check a file on Windows with:",
         "",
@@ -61,18 +51,23 @@ def generate_manifest(version: str) -> int:
 
     count = 0
 
-    for name in tracked_files():
-        if name == "MANIFEST.md":
-            continue
-
-        data = read_index_file(name)
-        digest = hashlib.sha256(data).hexdigest()
-
-        lines.append(
-            f"| `{name}` | {len(data)} | `{digest}` |"
+    with zipfile.ZipFile(io.BytesIO(archive_data)) as archive:
+        files = sorted(
+            entry.filename
+            for entry in archive.infolist()
+            if not entry.is_dir()
+            and entry.filename != "MANIFEST.md"
         )
 
-        count += 1
+        for name in files:
+            data = archive.read(name)
+            digest = hashlib.sha256(data).hexdigest()
+
+            lines.append(
+                f"| `{name}` | {len(data)} | `{digest}` |"
+            )
+
+            count += 1
 
     MANIFEST.write_bytes(
         ("\n".join(lines) + "\n").encode("utf-8")
