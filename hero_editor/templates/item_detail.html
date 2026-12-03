@@ -28,7 +28,7 @@
   {% if d.mode == I.MODE_STORED and d.owner == 'player' %}
   <form method="post" action="{{ url_for('items_move', token=token, uid=d.uid) }}" class="row wrap">{{ hidr() }}<input type="hidden" name="sel" value="{{ d.uid }}">
    <select name="page" aria-label="Move to"><option value="inventory">Inventory</option><option value="stash">Stash</option>{% if blk.has_cube() and d.code != 'box' %}<option value="cube">Cube</option>{% endif %}</select>
-   x <input name="x" type="number" min="0" max="9" class="n2" placeholder="auto"> y <input name="y" type="number" min="0" max="9" class="n2" placeholder="auto"> <button class="btn sm">Move</button></form>
+   x <input name="x" type="number" min="0" max="15" class="n2" placeholder="auto"> y <input name="y" type="number" min="0" max="12" class="n2" placeholder="auto"> <button class="btn sm">Move</button></form>
   {% endif %}
   {% if d.equip_slots and d.mode in (I.MODE_STORED, I.MODE_EQUIPPED) %}
   <form method="post" action="{{ url_for('items_equip', token=token, uid=d.uid) }}" class="row wrap">{{ hidr() }}<input type="hidden" name="sel" value="{{ d.uid }}">

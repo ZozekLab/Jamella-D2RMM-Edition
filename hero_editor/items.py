@@ -62,8 +62,8 @@ F_CHRONICLE_COMPACT = 1 << 29
 LOC_BIT = 35          # mode(3) body(4) x(4) y(4) page(3) = bits 35..52
 MODE_STORED, MODE_EQUIPPED, MODE_BELT, MODE_CURSOR, MODE_SOCKETED = 0, 1, 2, 4, 6
 PAGE_INVENTORY, PAGE_CUBE, PAGE_STASH = 1, 4, 5
-GRIDS = {PAGE_INVENTORY: ("Inventory", 10, 4), PAGE_STASH: ("Personal stash", 10, 10),
-         PAGE_CUBE: ("Horadric Cube", 3, 4)}
+GRIDS = {PAGE_INVENTORY: ("Inventory", 13, 8), PAGE_STASH: ("Personal stash", 16, 13),
+         PAGE_CUBE: ("Horadric Cube", 6, 4)}
 PAGE_KEYS = {"inventory": PAGE_INVENTORY, "stash": PAGE_STASH, "cube": PAGE_CUBE}
 BODY_LOCS = {1: "Head", 2: "Amulet", 3: "Body armor", 4: "Right hand", 5: "Left hand",
              6: "Right ring", 7: "Left ring", 8: "Belt", 9: "Boots", 10: "Gloves",
