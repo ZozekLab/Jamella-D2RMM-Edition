@@ -1,5 +1,53 @@
 # Changelog
 
+## 1.0.1-d2rmm.1 - 2026-12-03
+
+First D2RMM Edition release by ZozekLab, based on the original
+D2R Jamella Editor v1.0.1.
+
+### Added
+
+- Configurable expanded Inventory (13 x 8).
+- Configurable expanded Personal Stash (16 x 13).
+- Configurable expanded Horadric Cube (6 x 4).
+- Independent storage expansion options in Setup.
+- Persistent storage layout settings.
+- Per-character storage layout handling.
+- Dynamic storage grids and item coordinate limits.
+
+### Safety
+
+- Detection of items outside configured storage boundaries.
+- Item editing blocked when a storage layout mismatch is detected.
+- Additional storage layout validation before saving, when item
+  tables are available and the item list can be decoded.
+- Vanilla storage layouts remain the default.
+- Original backup and save verification mechanisms retained.
+
+### Testing and validation
+
+- All 240 original automated tests retained.
+- 88 additional automated regression tests.
+- 328 automated tests passed.
+- Five-stage manual acceptance test passed.
+- Expanded storage layouts verified in the game.
+- Game-to-editor save round-trip verified.
+- Offline operation verified.
+
+### Compatibility
+
+- Based on upstream D2R Jamella Editor v1.0.1.
+- Existing editor functionality retained.
+- Supports the specific expanded storage dimensions listed above.
+- Does not install or modify D2RMM mods.
+- Shared stash editing is not supported.
+
+### Credits
+
+- Original D2R Jamella Editor: scorchmuff1n and contributors.
+- D2RMM compatibility extensions: ZozekLab.
+- MIT license and all original third-party attributions retained.
+
 ## 1.0.1 - 2026-10-22
 - 1.0.1: corrected the name spelling to D2R Jamella Editor (two L's) everywhere: app title,
   README and docs, launcher, desktop shortcut, banner / icon art and screenshots.
