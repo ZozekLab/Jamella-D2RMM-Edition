@@ -1,10 +1,10 @@
-# D2R Jamella Editor
+# D2R Jamella Editor - D2RMM Edition
 
 An **offline character editor for Diablo II: Resurrected** (single-player save format v105,
 patch 3.x incl. *Reign of the Warlock*). It runs as a small local web page on your own PC at
 `http://127.0.0.1:8765/` - nothing is uploaded anywhere and no other computer can connect to it.
 
-**Version 1.0.1** - Windows 10 / 11 - Python 3.11+ - MIT license
+**Version 1.0.1-d2rmm.1** - Windows 10 / 11 - Python 3.11+ - MIT license
 
 > **Disclaimer - please read.**
 > D2R Jamella Editor is an **unofficial fan-made tool**. It is **not affiliated with, endorsed
@@ -20,7 +20,89 @@ patch 3.x incl. *Reign of the Warlock*). It runs as a small local web page on yo
 >   names, tables and optional icons, and it only writes the `.d2s` character file you press *Save* on.
 > - No Blizzard game files or art are included in this download.
 
+## D2RMM Edition - What's new?
+
+This community-maintained edition extends the original D2R Jamella
+Editor with configurable storage layouts for selected D2RMM mods,
+while retaining the original editor's functionality and safety
+mechanisms.
+
+### Expanded storage support
+
+| Storage | Vanilla | Expanded |
+|---|---:|---:|
+| Inventory | 10 x 4 | 13 x 8 |
+| Personal Stash | 10 x 10 | 16 x 13 |
+| Horadric Cube | 3 x 4 | 6 x 4 |
+
+Each expanded storage option can be enabled independently in Setup.
+All three options are disabled by default, preserving the original
+vanilla layout.
+
+### Additional features
+
+- Dynamic inventory, personal stash and Horadric Cube layouts.
+- Configurable and persistent storage settings.
+- Dynamic item coordinate limits.
+- Storage layout mismatch detection.
+- Item editing blocked when a storage layout mismatch is detected.
+- Additional storage layout validation before saving.
+- Full offline operation after initial installation.
+
+### Configuration
+
+1. Install and configure your preferred storage expansion mods using D2RMM.
+2. Open the editor's Setup page.
+3. Select the expanded storage options corresponding to your installed mods.
+4. Set the save folder to the directory containing your modded characters.
+5. Save the settings and open your character.
+
+**Important:** This editor does not install, activate or modify D2RMM
+mods. The selected storage dimensions must match your actual game
+configuration.
+
+### Safety
+
+If a readable item list contains items outside the configured storage
+boundaries, the editor blocks item editing and refuses to save when
+the mismatch is detected during final validation.
+
+Final storage validation requires available item tables and a
+successfully decoded item list. Otherwise, the original editor's
+save safety rules apply.
+
+Always keep independent backups of your characters.
+
+### Compatibility and testing
+
+- 240 original automated tests retained.
+- 88 additional automated regression tests.
+- 328 automated tests passed.
+- Five-stage manual acceptance test completed.
+- Expanded storage save files successfully loaded in Diablo II: Resurrected.
+- Game-to-editor save round-trip verified.
+- Offline operation verified.
+
+Tested on Windows with Python 3.12.
+
+This edition supports the storage dimensions listed above. Other
+custom storage dimensions and shared stash editing are not supported.
+
+### Upstream project
+
+This edition is based on the excellent work of the original
+D2R Jamella Editor contributors.
+
+Original repository:
+https://github.com/scorchmuff1n/D2R_Jamella_Editor
+
+D2RMM compatibility extensions: **ZozekLab**
+
+Distributed under the MIT License. All original copyright notices
+and third-party attributions are retained.
+
 ## Contents
+- [D2RMM Edition - What's new?](#d2rmm-edition---whats-new)
 - [Features](#features) - [Screenshots](#screenshots) - [Requirements](#requirements)
 - [Install (step by step)](#install-step-by-step) - [First-run setup](#first-run-setup)
 - [Editing a character](#editing-a-character) - [Backups and restoring](#backups-and-restoring)
@@ -76,11 +158,11 @@ generated art (no game art).
 1. **Install Python** (see Requirements). Check it: open *Command Prompt* and type
    `py --version` or `python --version` - it should print 3.11 or newer.
 2. **Download the editor:**
-   - from the GitHub **Releases** page, download `D2R_Jamella_Editor-v1.0.1.zip`
-     (optionally check it against `SHA256SUMS.txt`: `certutil -hashfile D2R_Jamella_Editor-v1.0.1.zip SHA256`),
+   - from the GitHub **Releases** page, download `Jamella-D2RMM-Edition-v1.0.1-d2rmm.1.zip`
+     (optionally check it against `SHA256SUMS.txt`: `certutil -hashfile Jamella-D2RMM-Edition-v1.0.1-d2rmm.1.zip SHA256`),
      right-click the zip -> **Properties** -> tick **Unblock** if shown -> OK, then
      **Extract All...** to a folder of your choice, e.g. `C:\Users\<you>\Documents\D2R_Jamella_Editor`;
-   - or clone it: `git clone https://github.com/scorchmuff1n/D2R_Jamella_Editor.git`.
+   - or clone it: `git clone https://github.com/ZozekLab/Jamella-D2RMM-Edition.git`.
 
    Do **not** put it inside the game folder or the save folder.
 3. **Double-click `run.bat`.** On the first run it:
@@ -143,7 +225,7 @@ Everything the editor writes (besides the `.d2s` you save) is in
 
 | Item | What |
 |---|---|
-| `settings.json` | game and save folder |
+| `settings.json` | game folder, save folder and expanded storage options |
 | `secret.key` | random key for the local session (never leaves your PC) |
 | `cache\` | tables and optional art read from your game install |
 | `staging\` | working copies of characters being edited |
@@ -232,6 +314,8 @@ use). See [TESTING.md](TESTING.md).
 More details (save pipeline, item handling, file layout): [docs/TECHNICAL.md](docs/TECHNICAL.md).
 
 ## Credits and license
+- **Original project:** [scorchmuff1n/D2R_Jamella_Editor](https://github.com/scorchmuff1n/D2R_Jamella_Editor).
+- **D2RMM compatibility extensions:** ZozekLab.
 - **D2R Jamella Editor** - MIT License, (c) 2026 D2R Jamella Editor contributors - see [LICENSE](LICENSE).
 - Save-format code and template from **d2r-horadric-tools** (MIT); test characters from
   **halbu** (MIT) and **d2s-rs** (MIT); format knowledge cross-checked against d2s / d2rmm-d2s,
