@@ -1,5 +1,5 @@
 
-"""Generate a SHA-256 manifest of Git-tracked project files."""
+"""Generate a SHA-256 manifest of Git-indexed project files."""
 
 import argparse
 import hashlib
@@ -11,11 +11,15 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "MANIFEST.md"
 
 
-def tracked_files() -> list[str]:
-    result = subprocess.check_output(
-        ["git", "ls-files", "-z"],
+def git_bytes(*args: str) -> bytes:
+    return subprocess.check_output(
+        ["git", *args],
         cwd=ROOT,
     )
+
+
+def tracked_files() -> list[str]:
+    result = git_bytes("ls-files", "-z")
 
     return sorted(
         {
@@ -24,6 +28,11 @@ def tracked_files() -> list[str]:
             if name
         }
     )
+
+
+def read_index_file(name: str) -> bytes:
+    """Read the exact staged file bytes without line-ending conversion."""
+    return git_bytes("cat-file", "blob", f":{name}")
 
 
 def generate_manifest(version: str) -> int:
@@ -35,11 +44,12 @@ def generate_manifest(version: str) -> int:
         "Based on D2R Jamella Editor v1.0.1.",
         "D2RMM compatibility extensions by ZozekLab.",
         "",
-        "SHA-256 hashes of Git-tracked files.",
+        "SHA-256 hashes of files stored in the Git index.",
         "MANIFEST.md itself is excluded.",
         "",
-        "Hashes describe the files in the release working tree.",
-        "Git line-ending conversion may affect text file hashes.",
+        "Hashes describe the canonical Git file contents.",
+        "Local checkout line-ending conversion may affect text file hashes.",
+        "The release archive must be verified separately.",
         "",
         "Check a file on Windows with:",
         "",
@@ -55,12 +65,7 @@ def generate_manifest(version: str) -> int:
         if name == "MANIFEST.md":
             continue
 
-        path = ROOT / name
-
-        if not path.is_file() or path.is_symlink():
-            raise RuntimeError(f"Invalid or missing tracked file: {name}")
-
-        data = path.read_bytes()
+        data = read_index_file(name)
         digest = hashlib.sha256(data).hexdigest()
 
         lines.append(

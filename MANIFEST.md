@@ -5,11 +5,12 @@ D2R Jamella Editor - D2RMM Edition 1.0.1-d2rmm.1.
 Based on D2R Jamella Editor v1.0.1.
 D2RMM compatibility extensions by ZozekLab.
 
-SHA-256 hashes of Git-tracked files.
+SHA-256 hashes of files stored in the Git index.
 MANIFEST.md itself is excluded.
 
-Hashes describe the files in the release working tree.
-Git line-ending conversion may affect text file hashes.
+Hashes describe the canonical Git file contents.
+Local checkout line-ending conversion may affect text file hashes.
+The release archive must be verified separately.
 
 Check a file on Windows with:
 
@@ -17,19 +18,19 @@ Check a file on Windows with:
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `.gitattributes` | 154 | `548708e17df8dca76cfc6b8bb50a01aae7122db0ee7bb7035eeb0f3a6e13a9a4` |
+| `.gitattributes` | 145 | `1d93c4c48ee2693a7f410003380767f9fca8f867fe83fad47c226ae70df180fc` |
 | `.github/ISSUE_TEMPLATE/bug_report.md` | 461 | `abcacaa3dd8e332e78e0791d86dd5552a6f43316a644ac1c42bef63a517d2265` |
 | `.github/ISSUE_TEMPLATE/feature_request.md` | 270 | `28cb9ae6719081fa646f7c641b066224e8464bc0f1be6830539829ec55d5d263` |
-| `.gitignore` | 568 | `caf802377554ef47a3b7358f1a12de36cc0e7c0c8f5209ce7675def66320ba5c` |
+| `.gitignore` | 525 | `515b177ffc72ca8c9f40ffc78c66e27eea002ec857702ac70745ad7cde039066` |
 | `CHANGELOG.md` | 4733 | `a573d3c12be1d3c9b7f6f965e21e0b1cee2f485ceea60876bcf584b1a9c64bed` |
 | `CONTRIBUTING.md` | 2724 | `8b1ab8beba6ed17ea4f9dffb278c9523922582223200b05e41cd8fae6ecaffcf` |
-| `LICENSE` | 1109 | `878b6c0966bb179fad2fda033d65b90c4785e52ba339f7803e285973a73469c3` |
+| `LICENSE` | 1088 | `9ce7305744a1d156719824b40acd2132998deaee0b20306ec5dd62ac61707fb8` |
 | `NOTICE` | 904 | `d9a40a172113a7bd1724b405ace5bbf288869977bada14d05e556fd9c2284cd9` |
 | `README.md` | 19469 | `46a3377f004215c1ade116af531797f0b5f874f5e01ac82ff1cb11a32f279d78` |
 | `SECURITY.md` | 2599 | `ecc7e6192715ebc9178bfb00689715463404636dc30b15659988ec6ad219ab1d` |
 | `TESTING.md` | 6759 | `3e92f57daf356d922382b8ec663a5851fa65ed2da50bb0e50e95a6c0e27e4868` |
 | `THIRD_PARTY_LICENSES.md` | 6800 | `0488fc010fc86f84f0571f1284c8008fcbaf3ccff51742f8583b85324e4786fa` |
-| `create_shortcut.bat` | 1028 | `c0b84e3a2fa761c41f0c322d66baa831dfce47dadd9d073a54bbf7e0076f172b` |
+| `create_shortcut.bat` | 1014 | `725a8db91bc02d0b4459b517f66732a92b29b0fddcbbb72969093d338c08410a` |
 | `docs/TECHNICAL.md` | 8320 | `b74ffec82f3833b941177455c318392e25127a78e0741665de605788eebf3909` |
 | `docs/screenshots/characters.png` | 207272 | `6aa035214078d628b3bfc0a7839a57699ae566ef9453ce49fcf8a66a86d377f0` |
 | `docs/screenshots/inventory.png` | 562551 | `b317c994055bb84dc5ca30d0ab1ed983214d93e2ce93c45535be6cbcab78e167` |
@@ -53,48 +54,48 @@ Check a file on Windows with:
 | `hero_editor/ornament.py` | 3659 | `711a457c6537bea54a3efedda01999121b5888986e8dc5ecc8ce68fad07d40a0` |
 | `hero_editor/rules.py` | 21690 | `b9c2ebaff2eeac0cd4590d440c48aa6de93d65e1231bf28c4fb1a51a7f61a6ae` |
 | `hero_editor/sprite.py` | 6734 | `1250ca51933a838164b07e06f345803676a1e4e23197914e80cca792f165be0f` |
-| `hero_editor/static/app.js` | 18618 | `9fdd24605fd551161cdd453acc5c34f46624f34a7c98e817e42b6a8da2ee52a8` |
+| `hero_editor/static/app.js` | 18288 | `4fbf9988a0ae485a94691f2f827fb2d89fbed5ef8b8ac2f49365972f51ad6a46` |
 | `hero_editor/static/banner.png` | 94926 | `9a2a3e1e2ff9f0fe4e12bbbf8a8ebb56c2b9bf2725cff498ced7baeae447c6f2` |
 | `hero_editor/static/favicon.ico` | 81403 | `772dd99dcf6c805b243f551dad82a91588f9b7abc6b16e66a0b599f9460e36ef` |
 | `hero_editor/static/icon.png` | 45482 | `316b6609809f3911ad9b6296bcb6e84a47c2e5b78c6924de9a1401d955eb2b8c` |
-| `hero_editor/static/style.css` | 23774 | `c8eb2148903fe0e6879b30dedae554eddac16748db1504e255703dd00badf046` |
-| `hero_editor/static/theme.css` | 9759 | `5aad4dd6ab5f0425711779ebe9ddb10ff8d5ebc7088711e37e0958eb52265a7c` |
-| `hero_editor/templates/_basefields.html` | 5935 | `2916f6e918700ab9ad3830096d9a99c736b5a9f6ae0ecf4e3d3ec3b460063304` |
-| `hero_editor/templates/_item.html` | 2920 | `66ff1f58ee768ec2fcbfda671c1979a607e549a71652981bdc674136454a0f82` |
-| `hero_editor/templates/_portrait.html` | 4338 | `cd6971a28cef42fb6ff6327bbb7bda0219c6426345dc1d8fcbf58228f18e4d16` |
-| `hero_editor/templates/base.html` | 2793 | `63911bf13262f4247050cade90f91848912fdc1d0cdb2b8aae60caee9fa21caa` |
-| `hero_editor/templates/char.html` | 19646 | `bca1b5b8ca157c097e4c63bdf3d398b797f6a96d3310ef75a27252bca5441984` |
-| `hero_editor/templates/create.html` | 1214 | `e7b336c305b727f89b5444c5d9daae64c14e8165af9759848be6137b2b427be3` |
-| `hero_editor/templates/index.html` | 1294 | `1c62806f256a53ff7963febd93d7e2b8649436290ecc33fe04c228fe3c3d1fc3` |
-| `hero_editor/templates/item_create.html` | 19444 | `a5dc2d2aaf04179d6fb40d6e9fbad57b10e5432234738bbf8005a42a3870bdc7` |
-| `hero_editor/templates/item_detail.html` | 13965 | `92eb33b8ef2ca1aff7a65f7b2ec643c99528d7728104782cdefa55b825bf3046` |
-| `hero_editor/templates/items_section.html` | 11482 | `8da7d34adbbbc005fe35f5504285a74386e21d795aa3f3d0d521528bc384eb58` |
-| `hero_editor/templates/merc_section.html` | 1439 | `34983a47d98e6d5aea722e23fea731f0db6e225f32699755b159f090fc8d89cb` |
-| `hero_editor/templates/setup.html` | 3150 | `bebef6ec4c2127c81c8af70046eeb4def5d7aab29b7734e5771bca8645fe0aa1` |
+| `hero_editor/static/style.css` | 23459 | `48ed2014e760b50b7202f4198628c178a776960ba987fe1414da9d5f710fe628` |
+| `hero_editor/static/theme.css` | 9623 | `1b68aedfa4ddcdf3d04ac0f4fdddc285fb32f3ae6345e111bdaf15135b7a2479` |
+| `hero_editor/templates/_basefields.html` | 5865 | `13571af4802239bea5cbe4dbbd2ca90029332b2d9e85b844f40f64bb679cdbe9` |
+| `hero_editor/templates/_item.html` | 2892 | `d5be63d5aaf239746d794fa24bbd75a93d9ae2a43142b54a720aaaab47fc374f` |
+| `hero_editor/templates/_portrait.html` | 4299 | `57afd3012a16485ee4915bc56d2f7085f8d68c1ad0853844504414d9f1f770db` |
+| `hero_editor/templates/base.html` | 2762 | `ad6a46beea51d4f279a2bb84079f10cb9d5d3dee3635c5d58c4df903b40cad77` |
+| `hero_editor/templates/char.html` | 19408 | `e66f9b4001b010ce6b6d95cb6e9fb5a7ac9a5284a6c7557cc8401f0effa16b1e` |
+| `hero_editor/templates/create.html` | 1202 | `224b6aa44a9071d62006f4eb7bc9715f47639b44ecedb054444e092086c50c67` |
+| `hero_editor/templates/index.html` | 1278 | `e79b0448ee36ea700b1ec897c4cac8df3a83c0509dced3ae42383133eba132be` |
+| `hero_editor/templates/item_create.html` | 19232 | `de55dce02eab872cfe6de9da1105497710248d8ae747370cf15fad79684b55d8` |
+| `hero_editor/templates/item_detail.html` | 13794 | `b371b0fa33653fc3d0118613e9e31b90229e338051fcb0049bebb15efcea716d` |
+| `hero_editor/templates/items_section.html` | 11355 | `fe7b5262d758d0006fd6572968b03d4e499d455b66dfb7fd4e83f711055ddf06` |
+| `hero_editor/templates/merc_section.html` | 1415 | `fb5d5eae00aad92ae2c41200f607974b1670323397afea86edd492bac16ca24b` |
+| `hero_editor/templates/setup.html` | 3103 | `054751a5b77d69f62e641ac286cbaac2cc2c26c3859dce2139fc4e6b3f15d07e` |
 | `hero_editor/vendor/__init__.py` | 0 | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
 | `hero_editor/vendor/horadric/ATTRIBUTION.md` | 1659 | `225eed0fcde07556ebb5ae3bdc5c1b9743b3c5c4143237519c0d0f8125eecd8d` |
-| `hero_editor/vendor/horadric/LICENSE` | 1100 | `3ff175670d395d099a5c7866e3a58578d5c66647c1496181698d331a2c74d611` |
+| `hero_editor/vendor/horadric/LICENSE` | 1079 | `362d54da53d85fefd98e83b1baed328915ee3f943f9156c6efbcdc9e90803f49` |
 | `hero_editor/vendor/horadric/__init__.py` | 594 | `b6768e4a52bc3f0835440d22370282ea4148999ab77d67362eb866332c0f1ecf` |
 | `hero_editor/vendor/horadric/casc.py` | 16091 | `167263e5c0fbb72677b7537231ccaa3e5f651992dbfe9d1c23f5f2c1eff0cec9` |
 | `hero_editor/vendor/horadric/data/template.d2s` | 935 | `3b3636524b29f782fbebefcb6c5f672b54fdffea80953bcd29880ddd475fc8e3` |
 | `hero_editor/vendor/horadric/save.py` | 30973 | `14bb2acd902dae9cd2a2c0b7db3535efd185d7577d874f743efd52711e3fb873` |
 | `hero_editor/webapp.py` | 64371 | `c356fde14015569271720db01d429183b0090099c4e45505bd39a34f154ec98d` |
 | `hero_editor/workspace.py` | 10917 | `e247c9afeda4fbfcc20b2f5ac1905391868c013cbca7f531540907f82dc28bb3` |
-| `requirements-dev.txt` | 104 | `3f4e5ac0d605525aeaf5ac40c38c25ffdabf32472c64cb829bbac68cc3a4d211` |
-| `requirements.txt` | 164 | `2d6fd9f4a1e63b2fb97168b789d62dc98a59a56020035ccd74b4567668b2c767` |
-| `run.bat` | 2174 | `360ace8b788d1823d8f6d46c35983ef3649042c275444216aa6ecce7a30f0ccc` |
+| `requirements-dev.txt` | 98 | `8941c4c0a71a3ee601d074fb9cc66c22c9dde3fd711c1ac02afd5edeb3677aad` |
+| `requirements.txt` | 156 | `69f275c31fe768e3bbb56d7f2ef13b131c45eb0e461d65569d9a0916ea67c642` |
+| `run.bat` | 2116 | `5605111c7822a68ab963b11ac4ff26a1c2eebe2b6e99c7a23204fc148a2ef221` |
 | `run.sh` | 311 | `760cfa854b2f98bf633479a0369b5f7f633d2bffb108fb983467f48ade5644c4` |
-| `run_tests.bat` | 335 | `89f087ce930bf841b45ca3e899ded9a0c3161578dcc3fa1a57609a9a728d0533` |
+| `run_tests.bat` | 328 | `d508f6227ce9d513400033f6cb8d30a1e3e0da2a267bb1d849337d3df5904a8b` |
 | `tests/casc_fixture.py` | 4907 | `0585cbf1bd255dd00b480be0432ff72278c6aec18bc0743806110f4abc73b8db` |
 | `tests/conftest.py` | 1916 | `4d4dc31479316b23e98dcdf981ee57aeed5e63cde07689513375b814085d1d71` |
-| `tests/fixtures/LICENSE-halbu` | 1080 | `24c90bd9330f0ad4e8627bf9584bcd10405965bd95e29a332199fc282b5b63f0` |
+| `tests/fixtures/LICENSE-halbu` | 1060 | `605c9e9e0ed426a74afc7f53b0210224d3b6525e69bc4056d054fee59b19a011` |
 | `tests/fixtures/README.md` | 304 | `fe803cb4a263c218007251bfc4daf2549a9ddbd8c06061f7ed1df4935c287e56` |
 | `tests/fixtures/Warlock_v105.d2s` | 1003 | `8d3dfc92b346f5fd7232131ac5999b001e7635ec6babad8206c60690a8ae5d64` |
 | `tests/fixtures/barbclassic_v105.d2s` | 1009 | `702b1038bb94ea3a840e0cf4a8d50d85def164f40faa5dfe0fb55633cc240655` |
 | `tests/fixtures/barbexp_v105.d2s` | 1014 | `12fa390013128e3d1a68b8d5ab565b26a21f637fae190b51371def7645719efd` |
 | `tests/fixtures/barbrotw_v105.d2s` | 1020 | `7e5ed2f755e165ad08e5447cd4f871b61fe691b1603c0e8a4a8c37a5370286c3` |
 | `tests/fixtures/d2s-rs/ChaosSC.d2s` | 2976 | `e9f5e8a09902834314cd3e0dcea254d8b174ebd37dfcb87a366f535745a89ead` |
-| `tests/fixtures/d2s-rs/LICENSE` | 1095 | `5a6b5c433e13d50de2ad30affa85f37b0657c40986c1a9255c4e9a55f37587af` |
+| `tests/fixtures/d2s-rs/LICENSE` | 1074 | `ea49ea5e76ef821ca2571f36ef6b5c057d7e07263774abee143f599821ba8dc7` |
 | `tests/fixtures/d2s-rs/README.md` | 242 | `c274c47b937e6c89ae3f38c63121d99f31db1441ecbc7dd898a0fddc06edd993` |
 | `tests/fixtures/d2s-rs/Roka.d2s` | 2371 | `41b664fbb5cf437e3216aa1bdad458ac1160cc7632a6171839d95c28709cfde6` |
 | `tests/fixtures/d2s-rs/Soska.d2s` | 2724 | `dc26ed97398fe71124c917955dfb126a2e75788c13f004e668cfa12592640c32` |
@@ -114,4 +115,4 @@ Check a file on Windows with:
 | `tests/test_v035.py` | 10103 | `2657a7cc3eba3e84b3c6ee9c2a7b50ba2fc646123eaaf10fc756aef8a856bd3c` |
 | `tests/test_web.py` | 3856 | `152b65b28de72bb4fefc25e6996e3069da2c0b23cf5e64aeab863a2b0d0d96ee` |
 | `tests/test_workspace.py` | 6973 | `ecf858a175b9eb1ec21a597b26cfb1d0746e2bd83f00daedc64afbf67bf9c2d0` |
-| `tools/generate_manifest.py` | 2266 | `36fdf80abcda2b43583f2a746236331ac7e44983e889c28f534d88f1dfa5c337` |
+| `tools/generate_manifest.py` | 2331 | `8db46daf3f51a58394f07bfc6121178da8965ee4d81b4672bd59b91afcf09c34` |
