@@ -1,0 +1,290 @@
+"""Integration tests for configurable D2RMM storage layouts."""
+
+import pytest
+
+from flask import template_rendered
+
+from test_items import BASE, _client, _csrf
+
+from dataclasses import replace
+
+import re
+
+from hero_editor import items as I
+from hero_editor.d2s import D2S, MODE_LOD
+
+def _open_character(cl):
+    response = cl.get("/", base_url=BASE)
+    assert response.status_code == 200
+
+    csrf = _csrf(response.get_data(as_text=True))
+
+    response = cl.post(
+        "/open",
+        data={
+            "csrf": csrf,
+            "filename": "Existing.d2s",
+        },
+        base_url=BASE,
+    )
+
+    assert response.status_code == 302
+
+    return response.headers["Location"]
+
+
+def _rendered_grids(app, cl, url):
+    captured = []
+
+    def record(sender, template, context, **extra):
+        if "grids" in context:
+            captured.append(context["grids"])
+
+    with template_rendered.connected_to(record, app):
+        response = cl.get(url, base_url=BASE)
+
+    assert response.status_code == 200
+    assert captured, "No storage grids found in template context"
+
+    return captured[-1]
+
+@pytest.mark.parametrize(
+    "inv, stash, cube, expected",
+    [
+        (False, False, False, [(10, 4), (10, 10), (3, 4)]),
+        (True,  False, False, [(13, 8), (10, 10), (3, 4)]),
+        (False, True,  False, [(10, 4), (16, 13), (3, 4)]),
+        (False, False, True,  [(10, 4), (10, 10), (6, 4)]),
+        (True,  True,  False, [(13, 8), (16, 13), (3, 4)]),
+        (True,  False, True,  [(13, 8), (10, 10), (6, 4)]),
+        (False, True,  True,  [(10, 4), (16, 13), (6, 4)]),
+        (True,  True,  True,  [(13, 8), (16, 13), (6, 4)]),
+    ],
+)
+def test_web_storage_layouts(env, inv, stash, cube, expected):
+    settings = env["settings"]
+
+    settings.expanded_inventory = inv
+    settings.expanded_stash = stash
+    settings.expanded_cube = cube
+
+    app, cl = _client(env)
+    url = _open_character(cl)
+
+    grids = _rendered_grids(app, cl, url)
+
+    by_key = {
+        grid["key"]: grid
+        for grid in grids.values()
+    }
+
+    for key, (width, height) in zip(
+        ("inventory", "stash", "cube"),
+        expected,
+    ):
+        grid = by_key[key]
+
+        assert grid["w"] == width
+        assert grid["h"] == height
+
+        assert len(grid["free"]) == height
+        assert all(
+            len(row) == width
+            for row in grid["free"]
+        )
+
+def test_web_runtime_layout_change(env):
+    app, cl = _client(env)
+    url = _open_character(cl)
+
+    before = _rendered_grids(app, cl, url)
+    before = {g["key"]: g for g in before.values()}
+
+    assert (before["inventory"]["w"], before["inventory"]["h"]) == (10, 4)
+    assert (before["stash"]["w"], before["stash"]["h"]) == (10, 10)
+    assert (before["cube"]["w"], before["cube"]["h"]) == (3, 4)
+
+    # Change settings without restarting Flask
+    settings = app.config["SETTINGS"]
+    settings.expanded_inventory = True
+    settings.expanded_stash = True
+    settings.expanded_cube = True
+
+    after = _rendered_grids(app, cl, url)
+    after = {g["key"]: g for g in after.values()}
+
+    assert (after["inventory"]["w"], after["inventory"]["h"]) == (13, 8)
+    assert (after["stash"]["w"], after["stash"]["h"]) == (16, 13)
+    assert (after["cube"]["w"], after["cube"]["h"]) == (6, 4)
+
+    # Restore vanilla settings
+    settings.expanded_inventory = False
+    settings.expanded_stash = False
+    settings.expanded_cube = False
+
+    restored = _rendered_grids(app, cl, url)
+    restored = {g["key"]: g for g in restored.values()}
+
+    for key in ("inventory", "stash", "cube"):
+        assert restored[key]["w"] == before[key]["w"]
+        assert restored[key]["h"] == before[key]["h"]
+
+def test_web_app_isolation(env):
+    vanilla_env = dict(env)
+    expanded_env = dict(env)
+
+    vanilla_env["settings"] = replace(env["settings"])
+
+    expanded_env["settings"] = replace(
+        env["settings"],
+        expanded_inventory=True,
+        expanded_stash=True,
+        expanded_cube=True,
+    )
+
+    vanilla_app, vanilla_cl = _client(vanilla_env)
+    expanded_app, expanded_cl = _client(expanded_env)
+
+    vanilla_url = _open_character(vanilla_cl)
+    expanded_url = _open_character(expanded_cl)
+
+    vanilla = _rendered_grids(
+        vanilla_app, vanilla_cl, vanilla_url
+    )
+
+    expanded = _rendered_grids(
+        expanded_app, expanded_cl, expanded_url
+    )
+
+    vanilla = {g["key"]: g for g in vanilla.values()}
+    expanded = {g["key"]: g for g in expanded.values()}
+
+    assert (vanilla["inventory"]["w"], vanilla["inventory"]["h"]) == (10, 4)
+    assert (expanded["inventory"]["w"], expanded["inventory"]["h"]) == (13, 8)
+
+    assert (vanilla["stash"]["w"], vanilla["stash"]["h"]) == (10, 10)
+    assert (expanded["stash"]["w"], expanded["stash"]["h"]) == (16, 13)
+
+    assert (vanilla["cube"]["w"], vanilla["cube"]["h"]) == (3, 4)
+    assert (expanded["cube"]["w"], expanded["cube"]["h"]) == (6, 4)
+
+    # Expanded app must not affect the vanilla app
+    again = _rendered_grids(
+        vanilla_app, vanilla_cl, vanilla_url
+    )
+
+    again = {g["key"]: g for g in again.values()}
+
+    assert (again["inventory"]["w"], again["inventory"]["h"]) == (10, 4)
+    assert (again["stash"]["w"], again["stash"]["h"]) == (10, 10)
+    assert (again["cube"]["w"], again["cube"]["h"]) == (3, 4)
+
+# HTTP item placement tests
+
+@pytest.mark.parametrize(
+    "expanded, page, x, y",
+    [
+        (True,  "inventory", 12, 7),
+        (True,  "stash",     15, 12),
+        (True,  "cube",       5, 3),
+        (False, "inventory", 12, 7),
+        (False, "stash",     15, 12),
+        (False, "cube",       5, 3),
+    ],
+)
+def test_web_move_storage_boundaries(env, expanded, page, x, y):
+    settings = env["settings"]
+
+    settings.expanded_inventory = expanded
+    settings.expanded_stash = expanded
+    settings.expanded_cube = expanded
+
+    app, cl = _client(env)
+    T = app.config["GAMEDATA"].item_tables
+
+    url = _open_character(cl)
+    token = url.rstrip("/").split("/")[-1]
+
+    staged_path = (
+        env["home"] / "staging" / token / "staged.d2s"
+    )
+
+    def read_block():
+        c = D2S.parse(staged_path.read_bytes())
+
+        return I.ItemBlock.parse(
+            bytes(c.tail),
+            T,
+            expansion=c.mode >= MODE_LOD,
+            has_merc=bool(c.merc_id),
+            grids=I.build_grids(
+                expanded, expanded, expanded
+            ),
+        )
+
+    def add_item(code):
+        html = cl.get(url, base_url=BASE).get_data(as_text=True)
+
+        csrf = _csrf(html)
+        rev = re.search(
+            r'name="rev" value="([0-9a-f]+)"', html
+        ).group(1)
+
+        response = cl.post(
+            f"/edit/{token}/items/add",
+            data={
+                "csrf": csrf,
+                "rev": rev,
+                "code": code,
+                "page": "inventory",
+                "qdiff": "0",
+                "count": "1",
+            },
+            base_url=BASE,
+        )
+
+        assert response.status_code == 302
+
+    if page == "cube":
+        add_item("box")
+        assert read_block().has_cube()
+
+    add_item("r33")
+
+    blk = read_block()
+    item = next(it for it in blk.player if it.code == "r33")
+
+    original = (item.page, item.x, item.y)
+    before = staged_path.read_bytes()
+
+    html = cl.get(url, base_url=BASE).get_data(as_text=True)
+
+    csrf = _csrf(html)
+    rev = re.search(
+        r'name="rev" value="([0-9a-f]+)"', html
+    ).group(1)
+
+    response = cl.post(
+        f"/edit/{token}/items/{item.uid}/move",
+        data={
+            "csrf": csrf,
+            "rev": rev,
+            "page": page,
+            "x": str(x),
+            "y": str(y),
+        },
+        base_url=BASE,
+    )
+
+    assert response.status_code == 302
+
+    blk = read_block()
+    item = next(it for it in blk.player if it.code == "r33")
+
+    actual = (item.page, item.x, item.y)
+
+    if expanded:
+        assert actual == (I.PAGE_KEYS[page], x, y)
+    else:
+        assert actual == original
+        assert staged_path.read_bytes() == before

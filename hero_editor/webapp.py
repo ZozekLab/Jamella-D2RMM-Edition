@@ -293,7 +293,21 @@ def create_app(settings: Settings | None = None, tasklist_runner=None) -> Flask:
         T = GD().item_tables
         if T is None:
             raise I.ItemParseError(GD().item_tables_error)
-        return T, I.ItemBlock.parse(bytes(c.tail), T, expansion=c.mode >= D.MODE_LOD, has_merc=bool(c.merc_id))
+
+        s = S()
+        grids = I.build_grids(
+            expanded_inventory=s.expanded_inventory,
+            expanded_stash=s.expanded_stash,
+            expanded_cube=s.expanded_cube,
+        )
+
+        return T, I.ItemBlock.parse(
+            bytes(c.tail),
+            T,
+            expansion=c.mode >= D.MODE_LOD,
+            has_merc=bool(c.merc_id),
+            grids=grids,
+        )
 
     def _rev(c) -> str:
         return hashlib.sha256(bytes(c.tail)).hexdigest()[:16]
@@ -376,7 +390,7 @@ def create_app(settings: Settings | None = None, tasklist_runner=None) -> Flask:
             return ctx
         ctx.update(T=T, blk=blk)
         grids = {}
-        for page, (label, w, h) in I.GRIDS.items():
+        for page, (label, w, h) in blk.grids.items():
             cells = []
             for it in blk.player:
                 if it.mode == I.MODE_STORED and it.page == page:
