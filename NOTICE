@@ -1,6 +1,11 @@
 D2R Jamella Editor
 Copyright (c) 2026 D2R Jamella Editor contributors. MIT License (see LICENSE).
 
+D2RMM Edition
+Copyright (c) 2026 ZozekLab (D2RMM compatibility extensions).
+Based on D2R Jamella Editor v1.0.1 by scorchmuff1n and contributors.
+Distributed under the MIT License (see LICENSE).
+
 This product includes:
 - code and a template save from d2r-horadric-tools (MIT, (c) 2026 d2r-tools contributors),
   hero_editor/vendor/horadric/
