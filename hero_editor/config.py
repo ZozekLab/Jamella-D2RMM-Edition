@@ -35,6 +35,11 @@ class Settings:
     save_dir: str = ""
     configured: bool = False
 
+    # D2RMM expanded storage options
+    expanded_inventory: bool = False
+    expanded_stash: bool = False
+    expanded_cube: bool = False
+
     @classmethod
     def load(cls) -> "Settings":
         f = app_home() / "settings.json"
@@ -44,7 +49,18 @@ class Settings:
                 for k in ("game_dir", "save_dir"):
                     if isinstance(d.get(k), str):
                         d[k] = d[k].strip().strip('"\'').strip()
-                return cls(**{k: d[k] for k in ("game_dir", "save_dir", "configured") if k in d})
+                return cls(**{
+                    k: d[k]
+                    for k in (
+                        "game_dir",
+                        "save_dir",
+                        "configured",
+                        "expanded_inventory",
+                        "expanded_stash",
+                        "expanded_cube",
+                    )
+                    if k in d
+                })
             except Exception:  # noqa: BLE001
                 pass
         return cls(save_dir=default_save_dir())
