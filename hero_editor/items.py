@@ -705,6 +705,7 @@ class ItemBlock:
     golem: list[Item] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     _next_uid: int = 1
+    grids: dict = field(default_factory=build_grids)
 
     @property
     def rest(self) -> bytes:
@@ -721,13 +722,25 @@ class ItemBlock:
         return self.merc or []
 
     @classmethod
-    def parse(cls, tail: bytes, t: ItemTables, *, expansion: bool = True, has_merc: bool = False) -> "ItemBlock":
+    def parse(
+        cls,
+        tail: bytes,
+        t: ItemTables,
+        *,
+        expansion: bool = True,
+        has_merc: bool = False,
+        grids: dict | None = None,
+    ) -> "ItemBlock":
         tail = bytes(tail)
         player, end = read_list(tail, 0, t)
         rest = tail[end:]
         if rest[:2] != b"JM":
             raise ItemParseError("corpse list 'JM' does not follow the player items")
-        blk = cls(player=player, pre=rest)
+        blk = cls(
+            player=player,
+            pre=rest,
+            grids=build_grids() if grids is None else grids.copy(),
+        )
         blk._parse_rest(t, expansion, has_merc)
         for it in blk.player:
             blk._assign(it)
@@ -819,7 +832,7 @@ class ItemBlock:
         return any(it.code == CUBE_CODE for it in self.player)
 
     def occupancy(self, t: ItemTables, page: int, ignore_uid: int | None = None) -> list[list[int]]:
-        _n, w, h = GRIDS[page]
+        _n, w, h = self.grids[page]
         grid = [[0] * w for _ in range(h)]
         for it in self.player:
             if it.mode != MODE_STORED or it.page != page or it.uid == ignore_uid:
@@ -831,14 +844,14 @@ class ItemBlock:
         return grid
 
     def fits(self, t, page, x, y, w, h, ignore_uid=None) -> bool:
-        _n, gw, gh = GRIDS[page]
+        _n, gw, gh = self.grids[page]
         if x < 0 or y < 0 or x + w > gw or y + h > gh:
             return False
         g = self.occupancy(t, page, ignore_uid)
         return all(g[yy][xx] == 0 for yy in range(y, y + h) for xx in range(x, x + w))
 
     def free_slot(self, t, page, w, h, ignore_uid=None) -> tuple[int, int] | None:
-        _n, gw, gh = GRIDS[page]
+        _n, gw, gh = self.grids[page]
         for x in range(gw - w + 1):            # column-first, like the game's auto-placement
             for y in range(gh - h + 1):
                 if self.fits(t, page, x, y, w, h, ignore_uid):
@@ -847,7 +860,7 @@ class ItemBlock:
 
     # -------------------------------------------------------------- edits
     def _check_page(self, page: int, code: str) -> None:
-        if page not in GRIDS:
+        if page not in self.grids:
             raise ItemEditError("unknown storage page")
         if page == PAGE_CUBE:
             if code == CUBE_CODE:
@@ -862,7 +875,7 @@ class ItemBlock:
             raise ItemEditError("the character already has a Horadric Cube")
         slot = self.free_slot(t, page, info["w"], info["h"])
         if slot is None:
-            raise ItemEditError(f"no free {info['w']}x{info['h']} space in {GRIDS[page][0]}")
+            raise ItemEditError(f"no free {info['w']}x{info['h']} space in {self.grids[page][0]}")
         placed = it.with_location(MODE_STORED, 0, slot[0], slot[1], page)
         self._assign(placed)
         self.player.append(placed)
@@ -887,7 +900,7 @@ class ItemBlock:
         if x is None or y is None:
             slot = self.free_slot(t, page, info["w"], info["h"], ignore_uid=uid)
             if slot is None:
-                raise ItemEditError(f"no free {info['w']}x{info['h']} space in {GRIDS[page][0]}")
+                raise ItemEditError(f"no free {info['w']}x{info['h']} space in {self.grids[page][0]}")
             x, y = slot
         elif not self.fits(t, page, x, y, info["w"], info["h"], ignore_uid=uid):
             raise ItemEditError("that position is occupied or outside the grid")
