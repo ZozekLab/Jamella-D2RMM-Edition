@@ -307,13 +307,24 @@ def create_app(settings: Settings | None = None, tasklist_runner=None) -> Flask:
             expanded_cube=s.expanded_cube,
         )
 
-        return T, I.ItemBlock.parse(
-            bytes(c.tail),
-            T,
+        blk = I.ItemBlock.parse(
+            bytes(c.tail), T,
             expansion=c.mode >= D.MODE_LOD,
             has_merc=bool(c.merc_id),
             grids=grids,
         )
+
+        problems = blk.storage_layout_problems(T)
+
+        if problems:
+            raise I.ItemParseError(
+                "Storage layout mismatch. "
+                + " ".join(problems)
+                + " Check D2RMM Expanded Storage options in Setup. "
+                "No items have been changed."
+            )
+
+        return T, blk
 
     def _rev(c) -> str:
         return hashlib.sha256(bytes(c.tail)).hexdigest()[:16]

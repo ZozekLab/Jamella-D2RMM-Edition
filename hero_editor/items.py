@@ -831,6 +831,39 @@ class ItemBlock:
     def has_cube(self) -> bool:
         return any(it.code == CUBE_CODE for it in self.player)
 
+    def storage_layout_problems(self, t: ItemTables) -> list[str]:
+        """Report items outside the configured storage layouts.
+
+        This check is read-only and never relocates or removes items.
+        """
+        problems = []
+
+        for it in self.player:
+            if it.mode != MODE_STORED:
+                continue
+
+            if it.page not in self.grids:
+                continue
+
+            label, gw, gh = self.grids[it.page]
+            info = t.get(it.code) or {"w": 1, "h": 1}
+
+            w, h = info["w"], info["h"]
+
+            if (
+                it.x < 0
+                or it.y < 0
+                or it.x + w > gw
+                or it.y + h > gh
+            ):
+                problems.append(
+                    f"{label}: item #{it.uid} ({it.code}), "
+                    f"size {w}x{h} at ({it.x},{it.y}), "
+                    f"is outside the configured {gw}x{gh} grid."
+                )
+
+        return problems
+
     def occupancy(self, t: ItemTables, page: int, ignore_uid: int | None = None) -> list[list[int]]:
         _n, w, h = self.grids[page]
         grid = [[0] * w for _ in range(h)]

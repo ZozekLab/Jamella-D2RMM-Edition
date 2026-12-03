@@ -431,3 +431,102 @@ def test_expanded_save_roundtrip(T):
 
     assert restored.to_bytes() == saved
 
+# Storage layout safety tests
+
+@pytest.mark.parametrize(
+    "page, x, y",
+    [
+        (I.PAGE_INVENTORY, 12, 7),
+        (I.PAGE_STASH, 15, 12),
+        (I.PAGE_CUBE, 5, 3),
+    ],
+)
+def test_storage_layout_mismatch(T, page, x, y):
+    expanded = I.build_grids(True, True, True)
+
+    blk = _storage_block(T, expanded)
+
+    if page == I.PAGE_CUBE:
+        blk.add(T, I.build_item(T, "box"), I.PAGE_INVENTORY)
+
+    item = blk.add(T, I.build_item(T, "r33"), I.PAGE_INVENTORY)
+    blk.move(T, item.uid, page, x, y)
+
+    # Valid expanded layout
+    assert blk.storage_layout_problems(T) == []
+
+    original = blk.to_tail()
+
+    # Simulate disabling expanded storage
+    blk.grids = I.build_grids()
+
+    problems = blk.storage_layout_problems(T)
+
+    assert len(problems) == 1
+    assert "r33" in problems[0]
+    assert f"({x},{y})" in problems[0]
+    assert "outside the configured" in problems[0]
+
+    # Detection must not modify item bytes
+    assert blk.to_tail() == original
+
+    # Restore the correct configuration
+    blk.grids = expanded
+
+    assert blk.storage_layout_problems(T) == []
+    assert blk.to_tail() == original
+
+@pytest.mark.parametrize(
+    "page, x, y",
+    [
+        (I.PAGE_INVENTORY, 9, 3),
+        (I.PAGE_STASH, 9, 9),
+        (I.PAGE_CUBE, 2, 2),
+    ],
+)
+def test_storage_layout_partial_overflow(T, page, x, y):
+    blk = _storage_block(
+        T, I.build_grids(True, True, True)
+    )
+
+    if page == I.PAGE_CUBE:
+        blk.add(T, I.build_item(T, "box"), I.PAGE_INVENTORY)
+
+    item = blk.add(T, I.build_item(T, "buc"), I.PAGE_INVENTORY)
+    blk.move(T, item.uid, page, x, y)
+
+    assert blk.storage_layout_problems(T) == []
+
+    original = blk.to_tail()
+
+    blk.grids = I.build_grids()
+
+    problems = blk.storage_layout_problems(T)
+
+    assert len(problems) == 1
+    assert "buc" in problems[0]
+    assert "size 2x2" in problems[0]
+    assert "outside the configured" in problems[0]
+
+    assert blk.to_tail() == original
+
+@pytest.mark.parametrize("expanded", [False, True])
+def test_storage_layout_no_false_alarms(T, expanded):
+    blk = _storage_block(
+        T, I.build_grids(expanded, expanded, expanded)
+    )
+
+    blk.add(T, I.build_item(T, "box"), I.PAGE_INVENTORY)
+
+    for page in (
+        I.PAGE_INVENTORY,
+        I.PAGE_STASH,
+        I.PAGE_CUBE,
+    ):
+        blk.add(T, I.build_item(T, "r33"), page)
+        blk.add(T, I.build_item(T, "buc"), page)
+
+    original = blk.to_tail()
+
+    assert blk.storage_layout_problems(T) == []
+    assert blk.to_tail() == original

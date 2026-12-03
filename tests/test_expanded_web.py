@@ -583,3 +583,215 @@ def test_move_form_cube_cannot_contain_itself(env, expanded):
     )
 
     assert set(form.options) == {"inventory", "stash"}
+
+# Storage layout interlock tests
+
+def _prepare_storage_mismatch(env, page, x, y):
+    settings = env["settings"]
+
+    settings.expanded_inventory = True
+    settings.expanded_stash = True
+    settings.expanded_cube = True
+
+    app, cl = _client(env)
+    T = app.config["GAMEDATA"].item_tables
+
+    url = _open_character(cl)
+    token = url.rstrip("/").split("/")[-1]
+
+    codes = ["box", "r33"] if page == "cube" else ["r33"]
+
+    for code in codes:
+        html = cl.get(url, base_url=BASE).get_data(as_text=True)
+
+        response = cl.post(
+            f"/edit/{token}/items/add",
+            data={
+                "csrf": _csrf(html),
+                "rev": re.search(
+                    r'name="rev" value="([0-9a-f]+)"', html
+                ).group(1),
+                "code": code,
+                "page": "inventory",
+                "qdiff": "0",
+                "count": "1",
+            },
+            base_url=BASE,
+        )
+
+        assert response.status_code == 302
+
+    staged = env["home"] / "staging" / token / "staged.d2s"
+
+    c = D2S.parse(staged.read_bytes())
+
+    blk = I.ItemBlock.parse(
+        bytes(c.tail),
+        T,
+        expansion=c.mode >= MODE_LOD,
+        has_merc=bool(c.merc_id),
+        grids=I.build_grids(True, True, True),
+    )
+
+    item = next(it for it in blk.player if it.code == "r33")
+
+    html = cl.get(url, base_url=BASE).get_data(as_text=True)
+
+    response = cl.post(
+        f"/edit/{token}/items/{item.uid}/move",
+        data={
+            "csrf": _csrf(html),
+            "rev": re.search(
+                r'name="rev" value="([0-9a-f]+)"', html
+            ).group(1),
+            "page": page,
+            "x": str(x),
+            "y": str(y),
+        },
+        base_url=BASE,
+    )
+
+    assert response.status_code == 302
+
+    c = D2S.parse(staged.read_bytes())
+
+    blk = I.ItemBlock.parse(
+        bytes(c.tail),
+        T,
+        expansion=c.mode >= MODE_LOD,
+        has_merc=bool(c.merc_id),
+        grids=I.build_grids(True, True, True),
+    )
+
+    moved = next(it for it in blk.player if it.code == "r33")
+
+    assert moved.page == I.PAGE_KEYS[page]
+    assert (moved.x, moved.y) == (x, y)
+
+    return app, cl, url, token, staged, moved.uid
+
+@pytest.mark.parametrize(
+    "page, x, y, option",
+    [
+        ("inventory", 12, 7, "expanded_inventory"),
+        ("stash", 15, 12, "expanded_stash"),
+        ("cube", 5, 3, "expanded_cube"),
+    ],
+)
+def test_storage_mismatch_interlock(env, page, x, y, option):
+    app, cl, url, token, staged, uid = (
+        _prepare_storage_mismatch(env, page, x, y)
+    )
+
+    settings = app.config["SETTINGS"]
+
+    original = staged.read_bytes()
+
+    # Capture valid request credentials before disabling storage
+    html = cl.get(url, base_url=BASE).get_data(as_text=True)
+
+    csrf = _csrf(html)
+    rev = re.search(
+        r'name="rev" value="([0-9a-f]+)"', html
+    ).group(1)
+
+    # Disable only the affected storage expansion
+    setattr(settings, option, False)
+
+    response = cl.get(url, base_url=BASE)
+
+    assert response.status_code == 200
+
+    html = response.get_data(as_text=True)
+
+    # Alarm and read-only interface
+    assert "Storage layout mismatch" in html
+    assert "Items are read-only" in html
+    assert "Check D2RMM Expanded Storage options" in html
+    assert f"({x},{y})" in html
+    assert 'id="invroot"' not in html
+
+    assert staged.read_bytes() == original
+
+    # Attempt to bypass the UI interlock
+    operations = [
+        (
+            "add",
+            {
+                "code": "r33",
+                "page": "inventory",
+                "qdiff": "0",
+                "count": "1",
+            },
+        ),
+        (
+            f"{uid}/move",
+            {
+                "page": "inventory",
+                "x": "8",
+                "y": "0",
+            },
+        ),
+        (f"{uid}/delete", {}),
+        (f"{uid}/duplicate", {}),
+    ]
+
+    for action, fields in operations:
+        response = cl.post(
+            f"/edit/{token}/items/{action}",
+            data={
+                "csrf": csrf,
+                "rev": rev,
+                **fields,
+            },
+            base_url=BASE,
+            follow_redirects=True,
+        )
+
+        assert response.status_code == 200
+        assert "Storage layout mismatch" in (
+            response.get_data(as_text=True)
+        )
+
+        # Every rejected operation must preserve all bytes
+        assert staged.read_bytes() == original
+
+    # Recovery: restore the correct storage configuration
+    setattr(settings, option, True)
+
+    response = cl.get(url, base_url=BASE)
+
+    assert response.status_code == 200
+
+    html = response.get_data(as_text=True)
+
+    assert "Storage layout mismatch" not in html
+    assert "Items are read-only" not in html
+    assert 'id="invroot"' in html
+
+    assert staged.read_bytes() == original
+
+    # Verify that item editing works again
+    response = cl.post(
+        f"/edit/{token}/items/{uid}/delete",
+        data={
+            "csrf": _csrf(html),
+            "rev": rev,
+        },
+        base_url=BASE,
+    )
+
+    assert response.status_code == 302
+    assert staged.read_bytes() != original
+
+    c = D2S.parse(staged.read_bytes())
+
+    blk = I.ItemBlock.parse(
+        bytes(c.tail),
+        app.config["GAMEDATA"].item_tables,
+        expansion=c.mode >= MODE_LOD,
+        has_merc=bool(c.merc_id),
+        grids=I.build_grids(True, True, True),
+    )
+
+    assert not any(it.code == "r33" for it in blk.player)
